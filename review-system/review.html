@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Review System</title>
+</head>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Poppins", sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #5c7aff, #00c6ff);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wrapper {
+    display: flex;
+    gap: 25px;
+    width: 90%;
+    max-width: 1100px;
+}
+
+.left, .right {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    flex: 1;
+    animation: fadeIn 0.7s ease-in-out;
+}
+
+h2 {
+    text-align: center;
+    color: #222;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+label {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: #333;
+}
+
+input[type="text"],
+textarea,
+select {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #d6d6d6;
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+    transition: 0.25s ease;
+    margin-bottom: 8px;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: #5c7aff;
+    box-shadow: 0 0 4px rgba(92,122,255,0.5);
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 8px;
+    background: #5c7aff;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+button:hover {
+    background: #4156f6;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.right {
+    overflow-y: scroll;
+    max-height: 80vh;
+}
+
+.review-item {
+    background: #f7f9ff;
+    border-left: 4px solid #5c7aff;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    animation: slideIn 0.4s ease-in-out;
+}
+
+.review-header {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    color: #333;
+}
+
+.review-time {
+    font-size: 12px;
+    color: #666;
+    margin-top: 3px;
+}
+
+.review-comment {
+    margin-top: 8px;
+    color: #222;
+    line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+    .wrapper {
+        flex-direction: column;
+    }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateX(15px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+</style>
+<body>
+
+<div class="wrapper">
+    <!-- form side -->
+    <div class="left">
+        <h2>Write a Review</h2>
+
+        <form id="reviewForm">
+            <label for="username">Username</label>
+            <input type="text" id="username" placeholder="Enter your name" required>
+
+            <label for="rating">Rating</label>
+            <select id="rating" required>
+                <option value="">-- select rating --</option>
+                <option value="1">1 ⭐</option>
+                <option value="2">2 ⭐</option>
+                <option value="3">3 ⭐</option>
+                <option value="4">4 ⭐</option>
+                <option value="5">5 ⭐</option>
+            </select>
+
+            <label for="comment">Comment</label>
+            <textarea id="comment" placeholder="Write your review..." required></textarea>
+
+            <button type="submit">Submit</button>
+        </form>
+    </div>
+
+    <!-- review display side -->
+    <div class="right">
+        <h2>All Reviews</h2>
+        <div id="reviewsBox">
+            <!-- reviews from localStorage will come here -->
+        </div>
+    </div>
+</div>
+
+<script>
+// key for localStorage
+var STORAGE_KEY = "myReviews";
+
+// load reviews from localStorage when page opens
+window.addEventListener("DOMContentLoaded", function () {
+    var stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+        try {
+            var arr = JSON.parse(stored);
+            arr.forEach(function (r) {
+                addReviewToPage(r);
+            });
+        } catch (e) {
+            console.log("error while reading local storage", e);
+        }
+    }
+});
+
+// form submit
+var form = document.getElementById("reviewForm");
+form.addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    var username = document.getElementById("username").value.trim();
+    var rating = document.getElementById("rating").value;
+    var comment = document.getElementById("comment").value.trim();
+
+    if (username === "" || rating === "" || comment === "") {
+        alert("Please fill all fields.");
+        return;
+    }
+
+    var now = new Date();
+    var reviewObj = {
+        username: username,
+        rating: rating,
+        comment: comment,
+        time: now.toLocaleString()
+    };
+
+    // save in localStorage
+    var existing = localStorage.getItem(STORAGE_KEY);
+    var list = [];
+    if (existing) {
+        try {
+            list = JSON.parse(existing);
+        } catch (err) {
+            list = [];
+        }
+    }
+    list.push(reviewObj);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+
+    // add to UI
+    addReviewToPage(reviewObj);
+
+    // clear form
+    form.reset();
+});
+
+// function to show one review in the box
+function addReviewToPage(r) {
+    var box = document.getElementById("reviewsBox");
+
+    var div = document.createElement("div");
+    div.className = "review-item";
+
+    div.innerHTML =
+        '<div class="review-header">' +
+            '<span>' + escapeHtml(r.username) + '</span>' +
+            '<span>Rating: ' + r.rating + '/5</span>' +
+        '</div>' +
+        '<div class="review-time">Submitted: ' + r.time + '</div>' +
+        '<div class="review-comment">' + escapeHtml(r.comment) + '</div>';
+
+    box.appendChild(div);
+}
+
+// simple escaping so comments don't break HTML
+function escapeHtml(text) {
+    if (!text) return "";
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
+</script>
+</body>
+</html>
